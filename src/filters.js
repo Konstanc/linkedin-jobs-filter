@@ -78,6 +78,7 @@
     paused: false,
     debug: false,
     defaultEnabled: true,
+    expandDescriptions: false,
     customLabels: Object.freeze({
       remote: Object.freeze([]),
       hybrid: Object.freeze([]),

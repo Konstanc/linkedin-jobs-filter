@@ -14,6 +14,7 @@
     'paused',
     'debug',
     'defaultEnabled',
+    'expandDescriptions',
     'customLabels',
   ];
   const listeners = new Set();
@@ -50,6 +51,7 @@
       paused: DEFAULTS.paused,
       debug: DEFAULTS.debug,
       defaultEnabled: DEFAULTS.defaultEnabled,
+      expandDescriptions: DEFAULTS.expandDescriptions,
       customLabels: sanitizeCustomLabels(DEFAULTS.customLabels),
     };
   }
@@ -70,6 +72,7 @@
         typeof source.defaultEnabled === 'boolean'
           ? source.defaultEnabled
           : DEFAULTS.defaultEnabled,
+      expandDescriptions: source.expandDescriptions === true,
       customLabels: sanitizeCustomLabels(source.customLabels),
     };
   }
@@ -89,6 +92,7 @@
       paused: next.paused,
       debug: next.debug,
       defaultEnabled: next.defaultEnabled,
+      expandDescriptions: next.expandDescriptions,
       customLabels: next.customLabels,
     });
 
@@ -120,6 +124,10 @@
     }
     if (changes.defaultEnabled) {
       next.defaultEnabled = changes.defaultEnabled.newValue;
+      changed = true;
+    }
+    if (changes.expandDescriptions) {
+      next.expandDescriptions = changes.expandDescriptions.newValue;
       changed = true;
     }
     if (changes.customLabels) {

@@ -13,6 +13,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const CARD_SELECTOR =
   'div[role="button"][componentkey^="job-card-component-ref-"]';
 const TITLE_SELECTOR = 'p span:not([aria-hidden="true"])';
+const EXPAND_BUTTON_SELECTOR = '[data-testid="expandable-text-button"]';
 const JOBS_URL =
   'https://www.linkedin.com/jobs/search-results/?currentJobId=111';
 const FEED_URL = 'https://www.linkedin.com/feed/';
@@ -39,6 +40,10 @@ function matchesSelector(element, selector) {
     );
   }
 
+  if (selector === EXPAND_BUTTON_SELECTOR) {
+    return element.getAttribute('data-testid') === 'expandable-text-button';
+  }
+
   return false;
 }
 
@@ -52,6 +57,7 @@ class FakeElement {
     this.nextElementSibling = null;
     this.dataset = {};
     this._classes = new Set();
+    this.clickCount = 0;
 
     this.classList = {
       add: (...names) => {
@@ -116,6 +122,10 @@ class FakeElement {
   setText(text) {
     this._text = text;
     return this;
+  }
+
+  click() {
+    this.clickCount += 1;
   }
 
   getAttribute(name) {
@@ -211,13 +221,34 @@ function buildDocument() {
     locations.push(built.locationElement);
   }
 
+  const details = new FakeElement('div');
+  const expandButtons = [
+    new FakeElement('button', {
+      attrs: { 'data-testid': 'expandable-text-button' },
+      text: '… more',
+    }),
+    new FakeElement('button', {
+      attrs: { 'data-testid': 'expandable-text-button' },
+      text: '… more',
+    }),
+  ];
+  details.append(...expandButtons);
+
   const body = new FakeElement('body');
-  body.append(list);
+  body.append(list, details);
 
   const documentElement = new FakeElement('html');
   documentElement.append(body);
 
-  return { body, documentElement, cards, items, dividers, locations };
+  return {
+    body,
+    documentElement,
+    cards,
+    items,
+    dividers,
+    locations,
+    expandButtons,
+  };
 }
 
 function makeStorage(initial, beforeGet) {
@@ -263,8 +294,15 @@ function makeStorage(initial, beforeGet) {
 }
 
 function createHarness(options = {}) {
-  const { body, documentElement, cards, items, dividers, locations } =
-    buildDocument();
+  const {
+    body,
+    documentElement,
+    cards,
+    items,
+    dividers,
+    locations,
+    expandButtons,
+  } = buildDocument();
   const badgeMessages = [];
   const messageListeners = [];
   const intervalCallbacks = [];
@@ -422,6 +460,7 @@ function createHarness(options = {}) {
     items,
     dividers,
     locations,
+    expandButtons,
     hiddenFlags,
     hrFlags,
     popupGet,
@@ -663,6 +702,79 @@ test('re-evaluates a card when its text changes asynchronously', async () => {
 
   assert.deepEqual(tab.hiddenFlags(), [true, false, false, false]);
   assert.equal(tab.badgeMessages.at(-1).hidden, 1);
+
+  tab.close();
+});
+
+test('expands descriptions only when the option is enabled', async () => {
+  const off = createHarness();
+  await wait(50);
+  assert.deepEqual(
+    off.expandButtons.map((button) => button.clickCount),
+    [0, 0]
+  );
+  off.close();
+
+  const on = createHarness({ settings: { expandDescriptions: true } });
+  await wait(50);
+  assert.deepEqual(
+    on.expandButtons.map((button) => button.clickCount),
+    [1, 1]
+  );
+  on.close();
+});
+
+test('clicks each expand button once, including newly rendered descriptions', async () => {
+  const tab = createHarness({ settings: { expandDescriptions: true } });
+  await wait(50);
+
+  // Re-applying over unchanged buttons must not click them again.
+  tab.notifyMutation();
+  await wait(200);
+  assert.deepEqual(
+    tab.expandButtons.map((button) => button.clickCount),
+    [1, 1]
+  );
+
+  const nextButton = new FakeElement('button', {
+    attrs: { 'data-testid': 'expandable-text-button' },
+    text: '… more',
+  });
+  tab.document.body.append(nextButton);
+  tab.notifyMutation();
+  await wait(200);
+
+  assert.equal(nextButton.clickCount, 1);
+
+  tab.close();
+});
+
+test('applies the expand descriptions option live and respects tab state', async () => {
+  const tab = createHarness();
+  await wait(50);
+  assert.deepEqual(
+    tab.expandButtons.map((button) => button.clickCount),
+    [0, 0]
+  );
+
+  await tab.storage.local.set({ expandDescriptions: true });
+  await wait(10);
+  assert.deepEqual(
+    tab.expandButtons.map((button) => button.clickCount),
+    [1, 1]
+  );
+
+  await tab.setDisabled(true);
+  const offButton = new FakeElement('button', {
+    attrs: { 'data-testid': 'expandable-text-button' },
+    text: '… more',
+  });
+  tab.document.body.append(offButton);
+  await wait(200);
+  assert.equal(offButton.clickCount, 0);
+
+  await tab.setDisabled(false);
+  assert.equal(offButton.clickCount, 1);
 
   tab.close();
 });

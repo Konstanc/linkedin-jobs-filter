@@ -15,6 +15,9 @@
   );
   const pausedInput = document.getElementById('paused');
   const defaultEnabledInput = document.getElementById('default-enabled');
+  const expandDescriptionsInput = document.getElementById(
+    'expand-descriptions'
+  );
   const debugInput = document.getElementById('debug');
   const resetButton = document.getElementById('reset');
   const status = document.getElementById('status');
@@ -34,6 +37,7 @@
     }
     pausedInput.checked = rules.paused;
     defaultEnabledInput.checked = rules.defaultEnabled;
+    expandDescriptionsInput.checked = rules.expandDescriptions;
     debugInput.checked = rules.debug;
   }
 
@@ -89,6 +93,8 @@
       update({ paused: pausedInput.checked });
     } else if (target === defaultEnabledInput) {
       update({ defaultEnabled: defaultEnabledInput.checked });
+    } else if (target === expandDescriptionsInput) {
+      update({ expandDescriptions: expandDescriptionsInput.checked });
     } else if (target === debugInput) {
       update({ debug: debugInput.checked });
     }
@@ -100,6 +106,7 @@
       paused: settings.DEFAULTS.paused,
       debug: settings.DEFAULTS.debug,
       defaultEnabled: settings.DEFAULTS.defaultEnabled,
+      expandDescriptions: settings.DEFAULTS.expandDescriptions,
       customLabels: {
         remote: [...settings.DEFAULTS.customLabels.remote],
         hybrid: [...settings.DEFAULTS.customLabels.hybrid],

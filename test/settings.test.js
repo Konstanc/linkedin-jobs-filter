@@ -59,6 +59,7 @@ test('settings defaults are the filters DEFAULTS, not a copy', () => {
   assert.equal(settings.get().paused, false);
   assert.equal(settings.get().debug, false);
   assert.equal(settings.get().defaultEnabled, true);
+  assert.equal(settings.get().expandDescriptions, false);
   assert.deepEqual(settings.get().customLabels, {
     remote: [],
     hybrid: [],
@@ -75,6 +76,7 @@ test('load fills keys missing from storage with defaults', async () => {
   assert.equal(loaded.paused, false);
   assert.equal(loaded.debug, false);
   assert.equal(loaded.defaultEnabled, true);
+  assert.equal(loaded.expandDescriptions, false);
   assert.deepEqual(loaded.customLabels, {
     remote: [],
     hybrid: [],
@@ -108,6 +110,14 @@ test('load reads defaultEnabled from storage', async () => {
   assert.equal(loaded.defaultEnabled, false);
 });
 
+test('load reads expandDescriptions from storage', async () => {
+  const settings = loadSettings({ expandDescriptions: true });
+
+  const loaded = await settings.load();
+
+  assert.equal(loaded.expandDescriptions, true);
+});
+
 test('save validates hide types and persists flags', async () => {
   const settings = loadSettings();
 
@@ -116,6 +126,7 @@ test('save validates hide types and persists flags', async () => {
     paused: true,
     debug: true,
     defaultEnabled: false,
+    expandDescriptions: true,
     customLabels: {
       remote: ['Au bureau'],
       hybrid: ['Mixte', 'mixte'],
@@ -127,6 +138,7 @@ test('save validates hide types and persists flags', async () => {
   assert.equal(next.paused, true);
   assert.equal(next.debug, true);
   assert.equal(next.defaultEnabled, false);
+  assert.equal(next.expandDescriptions, true);
   assert.deepEqual(next.customLabels, {
     remote: ['Au bureau'],
     hybrid: ['Mixte'],

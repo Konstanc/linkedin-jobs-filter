@@ -29,6 +29,11 @@
   const managedDividers = new Set();
   const managedRevealed = new Set();
 
+  // LinkedIn renders a "… more" button inside truncated text blocks. The
+  // data-testid is stable even though LinkedIn's class names are generated.
+  const EXPAND_BUTTON_SELECTOR = '[data-testid="expandable-text-button"]';
+  const clickedExpandButtons = new WeakSet();
+
   let rules = LJF.DEFAULTS;
   let lastStateKey = '';
   let lastBadgeKey = '';
@@ -95,6 +100,20 @@
       delete element.dataset.ljfRevealed;
     }
     managedRevealed.clear();
+  }
+
+  // Clicking the "more" button expands the description in place. Buttons are
+  // remembered so re-renders do not keep clicking (and possibly collapsing) a
+  // button that was already handled.
+  function expandDescriptions() {
+    if (!rules.expandDescriptions) return;
+
+    const buttons = document.querySelectorAll(EXPAND_BUTTON_SELECTOR);
+    for (const button of buttons) {
+      if (clickedExpandButtons.has(button)) continue;
+      clickedExpandButtons.add(button);
+      if (typeof button.click === 'function') button.click();
+    }
   }
 
   function reportBadge(hidden, paused) {
@@ -178,6 +197,8 @@
 
       hidden += 1;
     }
+
+    expandDescriptions();
 
     lastHiddenCount = hidden;
     lastMarkedCount = marked;
