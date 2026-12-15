@@ -1,6 +1,7 @@
 /*
  * Applies the filter to every job card on the page and keeps applying it as
  * LinkedIn re-renders the results list (infinite scroll, SPA navigation).
+ * Also handles the per-tab on/off switch driven by the popup.
  */
 (function () {
   'use strict';
@@ -31,9 +32,31 @@
   let rules = LJF.DEFAULTS;
   let lastStateKey = '';
   let lastBadgeKey = '';
+  const TAB_DISABLED_KEY = 'ljf:tab-disabled';
+
   let timer = 0;
   let active = false;
   let observer = null;
+  let tabDisabled = readTabDisabled();
+  let lastHiddenCount = 0;
+  let lastMarkedCount = 0;
+
+  function readTabDisabled() {
+    try {
+      return sessionStorage.getItem(TAB_DISABLED_KEY) === '1';
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function writeTabDisabled(disabled) {
+    try {
+      if (disabled) sessionStorage.setItem(TAB_DISABLED_KEY, '1');
+      else sessionStorage.removeItem(TAB_DISABLED_KEY);
+    } catch (error) {
+      // Storage can be unavailable in sandboxed or restricted contexts.
+    }
+  }
 
   // The content script matches all of linkedin.com so it is already present
   // when LinkedIn's SPA navigates into /jobs from another section.
@@ -63,12 +86,17 @@
   }
 
   function reportBadge(hidden, paused) {
-    const key = `${hidden}:${paused}`;
+    const key = `${tabDisabled}:${hidden}:${paused}`;
     if (key === lastBadgeKey) return;
     lastBadgeKey = key;
 
     browser.runtime
-      .sendMessage({ type: 'ljf:badge', hidden, paused })
+      .sendMessage({
+        type: 'ljf:badge',
+        hidden,
+        paused,
+        disabled: tabDisabled,
+      })
       .catch(() => {});
   }
 
@@ -139,6 +167,9 @@
       hidden += 1;
     }
 
+    lastHiddenCount = hidden;
+    lastMarkedCount = marked;
+
     const stateKey = paused
       ? `paused:${marked}:${cards.length}`
       : `hidden:${hidden}:${cards.length}`;
@@ -190,9 +221,77 @@
     clearManaged();
     decisions.clear();
     lastStateKey = '';
+    lastHiddenCount = 0;
+    lastMarkedCount = 0;
     document.documentElement.removeAttribute('data-ljf-hidden');
     document.documentElement.removeAttribute('data-ljf-marked');
     reportBadge(0, false);
+  }
+
+  function popupState() {
+    return {
+      ok: true,
+      onJobsPage: isJobsPage(),
+      disabled: tabDisabled,
+      paused: Boolean(rules.paused),
+      hidden: active ? lastHiddenCount : 0,
+      marked: active ? lastMarkedCount : 0,
+    };
+  }
+
+  function setTabDisabled(disabled) {
+    const nextDisabled = Boolean(disabled);
+    if (nextDisabled === tabDisabled) return;
+
+    tabDisabled = nextDisabled;
+    writeTabDisabled(nextDisabled);
+    syncActive();
+  }
+
+  function onRuntimeMessage(message) {
+    if (!message || typeof message.type !== 'string') return undefined;
+
+    if (message.type === 'ljf:popup-get') {
+      return ready.then(popupState);
+    }
+
+    if (message.type === 'ljf:set-tab-disabled') {
+      return ready.then(() => {
+        setTabDisabled(message.disabled);
+        return popupState();
+      });
+    }
+
+    return undefined;
+  }
+
+  function syncActive() {
+    const nextActive = isJobsPage() && !tabDisabled;
+
+    if (nextActive === active) {
+      if (active) {
+        // Still on a jobs page after an in-page navigation: the previous
+        // results list is stale.
+        decisions.clear();
+        lastStateKey = '';
+        schedule();
+      } else {
+        // Covers toggling the per-tab switch on a non-jobs LinkedIn page.
+        reportBadge(0, false);
+      }
+      return;
+    }
+
+    active = nextActive;
+
+    if (active) {
+      decisions.clear();
+      lastStateKey = '';
+      apply();
+      startObserver();
+    } else {
+      stopObserver();
+    }
   }
 
   async function start() {
@@ -209,11 +308,7 @@
       if (active) apply();
     });
 
-    active = isJobsPage();
-    if (active) {
-      apply();
-      startObserver();
-    }
+    syncActive();
 
     // LinkedIn navigates without a page load. Decisions from the previous
     // results list are stale once the URL changes; path changes also toggle
@@ -222,32 +317,24 @@
     setInterval(() => {
       if (location.href === lastUrl) return;
       lastUrl = location.href;
-
-      const nowActive = isJobsPage();
-      if (nowActive === active) {
-        if (active) {
-          decisions.clear();
-          lastStateKey = '';
-          schedule();
-        }
-        return;
-      }
-
-      active = nowActive;
-      if (active) {
-        decisions.clear();
-        lastStateKey = '';
-        apply();
-        startObserver();
-      } else {
-        stopObserver();
-      }
+      syncActive();
     }, 500);
   }
 
-  if (document.body) {
-    start();
-  } else {
-    document.addEventListener('DOMContentLoaded', start, { once: true });
-  }
+  // Resolves once start() has loaded settings, so popup messages that arrive
+  // during startup wait for it.
+  const ready = new Promise((resolve) => {
+    const begin = () => {
+      start()
+        .catch((error) => {
+          console.warn('[ljf] startup failed', error);
+        })
+        .finally(resolve);
+    };
+
+    if (document.body) begin();
+    else document.addEventListener('DOMContentLoaded', begin, { once: true });
+  });
+
+  browser.runtime.onMessage.addListener(onRuntimeMessage);
 })();

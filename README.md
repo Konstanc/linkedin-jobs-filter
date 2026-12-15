@@ -8,6 +8,7 @@ cards are hidden. Works on LinkedIn as of Dec 2026, may break any time :)
 
 - Filters cards on `https://www.linkedin.com/jobs/*` by the workplace type in the location line: `(Remote)`, `(Hybrid)`, `(On-site)` or unset. You can choose which to hide and which to show in the options.
 - Job cards can be highlighted instead of being filtered out.
+- Can be turned on and off for each tab.
 
 
 ## How it works
@@ -22,10 +23,10 @@ cards are hidden. Works on LinkedIn as of Dec 2026, may break any time :)
 - A `MutationObserver` re-applies the filter as LinkedIn re-renders the list. Decisions are cached by job ID and the card's current text, because the results list is virtualized and card content may be filled in asynchronously; if the text changes, the card is re-evaluated.
 - When the URL changes (SPA navigation), the cache is cleared and the new results are filtered.
 - Defaults (`DEFAULTS`) are defined once in `src/filters.js`. `src/settings.js` validates and persists them in `browser.storage.local` (`hide`, `paused`, `debug`). Open tabs subscribe to `storage.onChanged`, so options apply immediately without reloading LinkedIn.
+- The popup reads and updates the active tab's state by messaging its content script. The content script keeps the per-tab on/off flag in `sessionStorage`, so it survives reloads and navigation in that tab and is cleared when the tab closes. If the content script is not connected yet (for example after reloading the extension), the popup asks you to reload the page.
 
 
 ## Tests
-
 
 ```sh
 npm test
@@ -50,13 +51,17 @@ npm run build
 | `src/filters.js` | Label detection, `shouldHide` rules, and `DEFAULTS` (pure) |
 | `src/extract.js` | Card extraction, hide/mark targets, divider lookup |
 | `src/settings.js` | Settings validation and `browser.storage.local` persistence, using `DEFAULTS` from `filters.js` |
-| `src/content.js` | Apply loop, SPA activation, signature cache, pause mode, badge reporting, observer |
+| `src/content.js` | Apply loop, SPA activation, signature cache, pause mode, per-tab switch state, badge reporting, observer |
 | `src/content.css` | Hide and paused-marker styles |
-| `src/background.js` | Toolbar click → options, per-tab badge |
+| `src/background.js` | Per-tab badge rendering and navigation clear |
+| `src/popup.html/.css/.js` | Per-tab on/off popup, status line, Settings link |
 | `src/options.html/.css/.js` | Options UI |
 | `test/filters.test.js` | Unit tests for the pure logic |
 | `test/extract.test.js` | Unit tests for job-id and wrapper helpers |
 | `test/settings.test.js` | Unit tests for settings defaults, loading, and saving |
+| `test/content.test.js` | DOM tests for content-script state, popup messaging, and activation |
+| `test/background.test.js` | Unit tests for badge states and navigation clear |
+| `test/popup.test.js` | Unit tests for popup status, toggling, and unavailable states |
 
 ## Notes
 
