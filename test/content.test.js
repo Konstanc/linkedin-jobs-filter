@@ -749,6 +749,31 @@ test('clicks each expand button once, including newly rendered descriptions', as
   tab.close();
 });
 
+test('keeps the scroll position when expanding descriptions', async () => {
+  const tab = createHarness({ settings: { expandDescriptions: true } });
+  const scrollContainer = tab.expandButtons[0].parentElement;
+  scrollContainer.scrollTop = 42;
+  scrollContainer.scrollLeft = 0;
+
+  for (const button of tab.expandButtons) {
+    button.click = function () {
+      this.clickCount += 1;
+      // Simulate LinkedIn/browser scrolling the details pane to the bottom.
+      scrollContainer.scrollTop = 900;
+    };
+  }
+
+  await wait(50);
+
+  assert.deepEqual(
+    tab.expandButtons.map((button) => button.clickCount),
+    [1, 1]
+  );
+  assert.equal(scrollContainer.scrollTop, 42);
+
+  tab.close();
+});
+
 test('applies the expand descriptions option live and respects tab state', async () => {
   const tab = createHarness();
   await wait(50);

@@ -102,6 +102,46 @@
     managedRevealed.clear();
   }
 
+  function captureScrollPositions(element) {
+    const positions = [];
+    for (let node = element; node; node = node.parentElement) {
+      if (typeof node.scrollTop !== 'number') continue;
+      positions.push({
+        node,
+        top: node.scrollTop,
+        left: node.scrollLeft || 0,
+      });
+    }
+    return positions;
+  }
+
+  function restoreScrollPositions(positions) {
+    for (const { node, top, left } of positions) {
+      if (node.scrollTop !== top) node.scrollTop = top;
+      if (node.scrollLeft !== left) node.scrollLeft = left;
+    }
+  }
+
+  // Expanding a description can make the browser keep the clicked button in
+  // view (scroll anchoring/focus), which scrolls the details pane to the
+  // bottom. Restore the scroll positions right away and again after layout
+  // settles.
+  function clickWithoutScrolling(button) {
+    const positions = captureScrollPositions(button);
+    button.click();
+    restoreScrollPositions(positions);
+
+    const restore = () => restoreScrollPositions(positions);
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        restore();
+        requestAnimationFrame(restore);
+      });
+    } else {
+      setTimeout(restore, 0);
+    }
+  }
+
   // Clicking the "more" button expands the description in place. Buttons are
   // remembered so re-renders do not keep clicking (and possibly collapsing) a
   // button that was already handled.
@@ -112,7 +152,7 @@
     for (const button of buttons) {
       if (clickedExpandButtons.has(button)) continue;
       clickedExpandButtons.add(button);
-      if (typeof button.click === 'function') button.click();
+      if (typeof button.click === 'function') clickWithoutScrolling(button);
     }
   }
 

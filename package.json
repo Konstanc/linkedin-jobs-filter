@@ -1,6 +1,6 @@
 {
   "name": "linkedin-jobs-filter",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Firefox extension that hides LinkedIn job cards by workplace type.",
   "license": "MIT",
