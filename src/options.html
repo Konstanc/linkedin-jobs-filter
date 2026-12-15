@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LinkedIn Jobs Filter — Options</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <img class="logo" src="../icons/icon.svg" alt="" width="48" height="48">
+      <div>
+        <h1>LinkedIn Jobs Filter</h1>
+        <p class="subtitle">Choose which job cards are hidden on LinkedIn Jobs results pages.</p>
+      </div>
+    </header>
+
+    <form id="settings">
+      <section class="card" aria-labelledby="hide-heading">
+        <h2 id="hide-heading">Hide jobs marked as</h2>
+
+        <label class="option">
+          <input type="checkbox" name="hide" value="remote">
+          <span>
+            <strong>Remote</strong>
+            <small>Jobs explicitly marked (Remote).</small>
+          </span>
+        </label>
+        <label class="option">
+          <input type="checkbox" name="hide" value="hybrid">
+          <span>
+            <strong>Hybrid</strong>
+            <small>Jobs marked (Hybrid).</small>
+          </span>
+        </label>
+        <label class="option">
+          <input type="checkbox" name="hide" value="onsite">
+          <span>
+            <strong>On-site</strong>
+            <small>Jobs marked (On-site).</small>
+          </span>
+        </label>
+        <label class="option">
+          <input type="checkbox" name="hide" value="unknown">
+          <span>
+            <strong>No workplace label</strong>
+            <small>Usually no workplace label means on-site.</small>
+          </span>
+        </label>
+      </section>
+
+      <section class="card" aria-labelledby="pause-heading">
+        <h2 id="pause-heading">Pause filtering</h2>
+        <label class="option">
+          <input type="checkbox" id="paused">
+          <span>
+            <strong>Mark filtered jobs instead of hiding</strong>
+            <small>Cards that would be hidden stay visible, outlined in grey and shaded darker.</small>
+          </span>
+        </label>
+        <p class="pause-preview" aria-hidden="true">A filtered card will look like this.</p>
+      </section>
+
+      <section class="card" aria-labelledby="diagnostics-heading">
+        <h2 id="diagnostics-heading">Diagnostics</h2>
+        <label class="option">
+          <input type="checkbox" id="debug">
+          <span>
+            <strong>Log detected jobs</strong>
+            <small>Print detected job info to console.</small>
+          </span>
+        </label>
+      </section>
+    </form>
+
+    <footer class="footer">
+      <button type="button" id="reset">Reset to defaults</button>
+      <span id="status" role="status" aria-live="polite">Settings are saved automatically.</span>
+    </footer>
+  </main>
+
+  <script src="filters.js"></script>
+  <script src="settings.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

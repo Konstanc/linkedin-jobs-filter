@@ -1,0 +1,15 @@
+/*
+ * Hiding filtered card
+ */
+.ljf-hidden {
+  display: none !important;
+}
+
+/*
+ * Highlighting filtered card
+ */
+.ljf-revealed {
+  outline: 2px dashed #6b7280 !important;
+  outline-offset: -2px !important;
+  filter: brightness(0.7) !important;
+}

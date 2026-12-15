@@ -1,2 +1,66 @@
 # linkedin-jobs-filter
-Web extenstion to filter LinkedIn Jobs by locatoin type.
+
+A Firefox extension that hides LinkedIn job cards by workplace type. By default
+it shows only jobs explicitly labelled 'Remote': on-site, hybrid, and unlabelled
+cards are hidden. Works on LinkedIn as of Dec 2026, may break any time :)
+
+## Features
+
+- Filters cards on `https://www.linkedin.com/jobs/*` by the workplace type in the location line: `(Remote)`, `(Hybrid)`, `(On-site)` or unset. You can choose which to hide and which to show in the options.
+- Job cards can be highlighted instead of being filtered out.
+
+
+## How it works
+
+- The content script matches `https://www.linkedin.com/*` so it is already present when LinkedIn's SPA navigates into `/jobs` from another section. Filtering is active only when the path is `/jobs` or starts with `/jobs/`; leaving those paths clears hidden cards and the tab badge.
+- Cards are recognized by the current results-list markup: each card is a
+  `div[role="button"][componentkey="job-card-component-ref-<id>"]`.
+- Each job card's text is scanned for a workplace-type label (`Remote`, `Hybrid`,
+  `On-site`). Matching is line-based, so a title like "Remote Sensing Engineer" is not misclassified. Cards with no recognized label are typed `unknown` and hidden by default.
+- Matching cards get the `ljf-hidden` class (`display: none`). For the 2026 layout the whole single-child item wrapper (including the bordered box) is hidden, and the `<hr>` divider that follows the card is hidden with it.
+  Cards are never removed from the DOM.
+- A `MutationObserver` re-applies the filter as LinkedIn re-renders the list. Decisions are cached by job ID and the card's current text, because the results list is virtualized and card content may be filled in asynchronously; if the text changes, the card is re-evaluated.
+- When the URL changes (SPA navigation), the cache is cleared and the new results are filtered.
+- Defaults (`DEFAULTS`) are defined once in `src/filters.js`. `src/settings.js` validates and persists them in `browser.storage.local` (`hide`, `paused`, `debug`). Open tabs subscribe to `storage.onChanged`, so options apply immediately without reloading LinkedIn.
+
+
+## Tests
+
+
+```sh
+npm test
+```
+
+## Lint and package for AMO
+
+```sh
+npm run lint
+npm run build
+```
+
+`lint` runs Mozilla's `web-ext lint`. `build` writes a build zip into
+`web-ext-artifacts/`.
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| `manifest.json` | Firefox MV3 manifest |
+| `icons/icon.svg` | Toolbar and options icon |
+| `src/filters.js` | Label detection, `shouldHide` rules, and `DEFAULTS` (pure) |
+| `src/extract.js` | Card extraction, hide/mark targets, divider lookup |
+| `src/settings.js` | Settings validation and `browser.storage.local` persistence, using `DEFAULTS` from `filters.js` |
+| `src/content.js` | Apply loop, SPA activation, signature cache, pause mode, badge reporting, observer |
+| `src/content.css` | Hide and paused-marker styles |
+| `src/background.js` | Toolbar click → options, per-tab badge |
+| `src/options.html/.css/.js` | Options UI |
+| `test/filters.test.js` | Unit tests for the pure logic |
+| `test/extract.test.js` | Unit tests for job-id and wrapper helpers |
+| `test/settings.test.js` | Unit tests for settings defaults, loading, and saving |
+
+## Notes
+
+- Firefox MV3 uses an event page (`"background": { "scripts": [...] }`) rather
+  than a Chrome-style service worker.
+- Only the current LinkedIn results-list layout is supported; cards are located
+  through their `componentkey` attribute.
