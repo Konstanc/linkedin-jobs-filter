@@ -98,7 +98,7 @@
       .filter(Boolean);
   }
 
-  function extractJob(card) {
+  function extractJob(card, customLabels) {
     const lines = linesOf(card);
     const titleElement = card.querySelector(TITLE_SELECTOR);
 
@@ -107,7 +107,8 @@
       title: clean(titleElement && titleElement.textContent) || lines[0] || '',
       company: lines[1] || '',
       lines,
-      workplaceType: root.LJF.detectWorkplaceType(lines) ?? 'unknown',
+      workplaceType:
+        root.LJF.detectWorkplaceType(lines, customLabels) ?? 'unknown',
     };
   }
 

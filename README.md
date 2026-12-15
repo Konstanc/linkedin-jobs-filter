@@ -1,31 +1,31 @@
 # linkedin-jobs-filter
 
-A Firefox extension that hides LinkedIn job cards by workplace type. By default
-it shows only jobs explicitly labelled 'Remote': on-site, hybrid, and unlabelled
-cards are hidden. Works on LinkedIn as of Dec 2026, may break any time :)
-
-Works only for English interface for now.
+A Firefox extension that hides LinkedIn job cards by workplace type. By default it shows only jobs explicitly labelled 'Remote': on-site, hybrid, and unlabelled cards are hidden. Works on LinkedIn as of Dec 2026, may break any time :)
 
 ## Features
 
 - Filters cards on `https://www.linkedin.com/jobs/*` by the workplace type in the location line: `(Remote)`, `(Hybrid)`, `(On-site)` or unset. You can choose which to hide and which to show in the options.
+- Custom search strings for Remote, Hybrid, and On-site can be added in the options for languages or labels not built in.
 - Job cards can be highlighted instead of being filtered out.
 - Can be turned on and off for each tab.
 - Can be turned on and off fore each new tab by default.
 
+
+## Supported languages
+
+The project is tuned to work with English interface but may or may not also work in German, French, Spanish, Italian, Portuguese, Dutch, and Polish. Use custom labels in options to fine-tune filtering in your language of choice.
 
 ## How it works
 
 - The content script matches `https://www.linkedin.com/*` so it is already present when LinkedIn's SPA navigates into `/jobs` from another section. Filtering is active only when the path is `/jobs` or starts with `/jobs/`; leaving those paths clears hidden cards and the tab badge.
 - Cards are recognized by the current results-list markup: each card is a
   `div[role="button"][componentkey="job-card-component-ref-<id>"]`.
-- Each job card's text is scanned for a workplace-type label (`Remote`, `Hybrid`,
-  `On-site`). Matching is line-based, so a title like "Remote Sensing Engineer" is not misclassified. Cards with no recognized label are typed `unknown` and hidden by default.
+- Each job card's text is scanned for a workplace-type label. English labels (`Remote`, `Hybrid`, `On-site`) and common localized labels in German, French, Spanish, Italian, Portuguese, Dutch, and Polish are recognized, with accent-insensitive matching and common local synonyms (for example `Vor Ort`, `Télétravail`, `Híbrido`, `Op locatie`, `Praca zdalna`). Custom strings entered in the options are checked before the built-in labels using the same accent-insensitive normalization. Matching is line-based, so a title like "Remote Sensing Engineer" is not misclassified. Cards with no recognized label are typed `unknown` and hidden by default.
 - Matching cards get the `ljf-hidden` class (`display: none`). For the 2026 layout the whole single-child item wrapper (including the bordered box) is hidden, and the `<hr>` divider that follows the card is hidden with it.
   Cards are never removed from the DOM.
 - A `MutationObserver` re-applies the filter as LinkedIn re-renders the list. Decisions are cached by job ID and the card's current text, because the results list is virtualized and card content may be filled in asynchronously; if the text changes, the card is re-evaluated.
 - When the URL changes (SPA navigation), the cache is cleared and the new results are filtered.
-- Defaults (`DEFAULTS`) are defined once in `src/filters.js`. `src/settings.js` validates and persists them in `browser.storage.local` (`hide`, `paused`, `debug`, `defaultEnabled`). Open tabs subscribe to `storage.onChanged`, so options apply immediately without reloading LinkedIn.
+- Defaults (`DEFAULTS`) are defined once in `src/filters.js`. `src/settings.js` validates and persists them in `browser.storage.local` (`hide`, `paused`, `debug`, `defaultEnabled`, `customLabels`). Open tabs subscribe to `storage.onChanged`, so options apply immediately without reloading LinkedIn.
 - The popup reads and updates the active tab's state by messaging its content script. The content script keeps an explicit per-tab on/off override in `sessionStorage` (set by the popup), so manual choices survive reloads and navigation in that tab and are cleared when the tab closes. Tabs without an override follow the `defaultEnabled` option (enabled by default); changing that option applies when a tab is next loaded or reloaded, not to already-open tabs. If the content script is not connected yet (for example after reloading the extension), the popup asks you to reload the page.
 
 

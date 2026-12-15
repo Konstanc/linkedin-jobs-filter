@@ -10,6 +10,9 @@
   const hideInputs = Array.from(
     document.querySelectorAll('input[name="hide"]')
   );
+  const customInputs = Array.from(
+    document.querySelectorAll('input[data-custom-type]')
+  );
   const pausedInput = document.getElementById('paused');
   const defaultEnabledInput = document.getElementById('default-enabled');
   const debugInput = document.getElementById('debug');
@@ -22,6 +25,12 @@
   function render(rules) {
     for (const input of hideInputs) {
       input.checked = rules.hide.includes(input.value);
+    }
+    for (const input of customInputs) {
+      const labels = rules.customLabels
+        ? rules.customLabels[input.dataset.customType] || []
+        : [];
+      input.value = labels.join(', ');
     }
     pausedInput.checked = rules.paused;
     defaultEnabledInput.checked = rules.defaultEnabled;
@@ -42,6 +51,21 @@
       .map((input) => input.value);
   }
 
+  function parseCustomLabels(value) {
+    return value
+      .split(',')
+      .map((label) => label.trim())
+      .filter(Boolean);
+  }
+
+  function selectedCustomLabels() {
+    const customLabels = {};
+    for (const input of customInputs) {
+      customLabels[input.dataset.customType] = parseCustomLabels(input.value);
+    }
+    return customLabels;
+  }
+
   async function update(patch) {
     try {
       const rules = await settings.save(patch);
@@ -59,6 +83,8 @@
 
     if (target.name === 'hide') {
       update({ hide: selectedHideTypes() });
+    } else if (target.dataset.customType) {
+      update({ customLabels: selectedCustomLabels() });
     } else if (target === pausedInput) {
       update({ paused: pausedInput.checked });
     } else if (target === defaultEnabledInput) {
@@ -74,6 +100,11 @@
       paused: settings.DEFAULTS.paused,
       debug: settings.DEFAULTS.debug,
       defaultEnabled: settings.DEFAULTS.defaultEnabled,
+      customLabels: {
+        remote: [...settings.DEFAULTS.customLabels.remote],
+        hybrid: [...settings.DEFAULTS.customLabels.hybrid],
+        onsite: [...settings.DEFAULTS.customLabels.onsite],
+      },
     });
   });
 

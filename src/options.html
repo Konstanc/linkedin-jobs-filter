@@ -19,35 +19,47 @@
     <form id="settings">
       <section class="card" aria-labelledby="hide-heading">
         <h2 id="hide-heading">Hide jobs marked as</h2>
+        <p class="hint">Add custom workplace labels in other languages next to a type, separated by commas. Custom labels are checked before the built-in ones.</p>
 
-        <label class="option">
-          <input type="checkbox" name="hide" value="remote">
-          <span>
-            <strong>Remote</strong>
-            <small>Jobs explicitly marked (Remote).</small>
-          </span>
-        </label>
-        <label class="option">
-          <input type="checkbox" name="hide" value="hybrid">
-          <span>
-            <strong>Hybrid</strong>
-            <small>Jobs marked (Hybrid).</small>
-          </span>
-        </label>
-        <label class="option">
-          <input type="checkbox" name="hide" value="onsite">
-          <span>
-            <strong>On-site</strong>
-            <small>Jobs marked (On-site).</small>
-          </span>
-        </label>
-        <label class="option">
-          <input type="checkbox" name="hide" value="unknown">
-          <span>
-            <strong>No workplace label</strong>
-            <small>Usually no workplace label means on-site.</small>
-          </span>
-        </label>
+        <div class="option">
+          <label class="option-toggle">
+            <input type="checkbox" name="hide" value="remote">
+            <span>
+              <strong>Remote</strong>
+              <small>Jobs explicitly marked (Remote).</small>
+            </span>
+          </label>
+          <input type="text" class="custom-labels" data-custom-type="remote" placeholder="Custom labels, comma-separated" aria-label="Custom labels for Remote">
+        </div>
+        <div class="option">
+          <label class="option-toggle">
+            <input type="checkbox" name="hide" value="hybrid">
+            <span>
+              <strong>Hybrid</strong>
+              <small>Jobs marked (Hybrid).</small>
+            </span>
+          </label>
+          <input type="text" class="custom-labels" data-custom-type="hybrid" placeholder="Custom labels, comma-separated" aria-label="Custom labels for Hybrid">
+        </div>
+        <div class="option">
+          <label class="option-toggle">
+            <input type="checkbox" name="hide" value="onsite">
+            <span>
+              <strong>On-site</strong>
+              <small>Jobs marked (On-site).</small>
+            </span>
+          </label>
+          <input type="text" class="custom-labels" data-custom-type="onsite" placeholder="Custom labels, comma-separated" aria-label="Custom labels for On-site">
+        </div>
+        <div class="option">
+          <label class="option-toggle">
+            <input type="checkbox" name="hide" value="unknown">
+            <span>
+              <strong>No workplace label</strong>
+              <small>Usually no workplace label means on-site.</small>
+            </span>
+          </label>
+        </div>
       </section>
 
       <section class="card" aria-labelledby="pause-heading">

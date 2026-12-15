@@ -636,6 +636,23 @@ test('a manual popup choice overrides the default after reload', async () => {
   reloaded.close();
 });
 
+test('uses custom workplace labels from settings and applies changes live', async () => {
+  const tab = createHarness();
+  await wait(50);
+  assert.deepEqual(tab.hiddenFlags(), [true, false, true, false]);
+
+  await tab.storage.local.set({
+    customLabels: { remote: ['Vilnius'], hybrid: [], onsite: [] },
+  });
+  await wait(10);
+
+  // Card 333 has the bare location "Vilnius", now treated as remote.
+  assert.deepEqual(tab.hiddenFlags(), [true, false, false, false]);
+  assert.equal(tab.badgeMessages.at(-1).hidden, 1);
+
+  tab.close();
+});
+
 test('re-evaluates a card when its text changes asynchronously', async () => {
   const tab = createHarness();
   await wait(50);

@@ -8,8 +8,41 @@
   const { DEFAULTS, REMOTE, HYBRID, ONSITE, UNKNOWN } = root.LJF;
 
   const VALID_TYPES = new Set([REMOTE, HYBRID, ONSITE, UNKNOWN]);
-  const STORAGE_KEYS = ['hide', 'paused', 'debug', 'defaultEnabled'];
+  const CUSTOM_LABEL_TYPES = [REMOTE, HYBRID, ONSITE];
+  const STORAGE_KEYS = [
+    'hide',
+    'paused',
+    'debug',
+    'defaultEnabled',
+    'customLabels',
+  ];
   const listeners = new Set();
+
+  function sanitizeCustomLabels(raw) {
+    const source =
+      raw && typeof raw === 'object' ? raw : DEFAULTS.customLabels;
+    const result = {};
+
+    for (const type of CUSTOM_LABEL_TYPES) {
+      const labels = Array.isArray(source[type]) ? source[type] : [];
+      const seen = new Set();
+      const cleaned = [];
+
+      for (const label of labels) {
+        if (typeof label !== 'string') continue;
+        const trimmed = label.trim();
+        if (!trimmed) continue;
+        const key = trimmed.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        cleaned.push(trimmed);
+      }
+
+      result[type] = cleaned;
+    }
+
+    return result;
+  }
 
   function defaults() {
     return {
@@ -17,6 +50,7 @@
       paused: DEFAULTS.paused,
       debug: DEFAULTS.debug,
       defaultEnabled: DEFAULTS.defaultEnabled,
+      customLabels: sanitizeCustomLabels(DEFAULTS.customLabels),
     };
   }
 
@@ -36,6 +70,7 @@
         typeof source.defaultEnabled === 'boolean'
           ? source.defaultEnabled
           : DEFAULTS.defaultEnabled,
+      customLabels: sanitizeCustomLabels(source.customLabels),
     };
   }
 
@@ -54,6 +89,7 @@
       paused: next.paused,
       debug: next.debug,
       defaultEnabled: next.defaultEnabled,
+      customLabels: next.customLabels,
     });
 
     return next;
@@ -84,6 +120,10 @@
     }
     if (changes.defaultEnabled) {
       next.defaultEnabled = changes.defaultEnabled.newValue;
+      changed = true;
+    }
+    if (changes.customLabels) {
+      next.customLabels = changes.customLabels.newValue;
       changed = true;
     }
     if (!changed) return;

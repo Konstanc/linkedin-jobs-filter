@@ -83,13 +83,46 @@ h1 {
 .option {
   display: flex;
   align-items: flex-start;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 9px 0;
-  cursor: pointer;
 }
 
 .option + .option {
   border-top: 1px solid var(--border);
+}
+
+.option-toggle {
+  display: flex;
+  align-items: flex-start;
+  flex: 1 1 220px;
+  gap: 10px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.option > span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.custom-labels {
+  flex: 1 1 180px;
+  max-width: 240px;
+  min-width: 0;
+  margin-top: 1px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.custom-labels::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
 }
 
 .option input[type="checkbox"] {

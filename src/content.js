@@ -136,7 +136,7 @@
       if (cached && cached.signature === signature) {
         isHidden = cached.hidden;
       } else {
-        const job = extractJob(card);
+        const job = extractJob(card, rules.customLabels);
         isHidden = shouldHide(job, rules);
         decisions.set(id, { signature, hidden: isHidden });
 

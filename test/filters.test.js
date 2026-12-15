@@ -37,9 +37,72 @@ test('detects a leading workplace type before a separator', () => {
   assert.equal(detectWorkplaceType(['On-site - Berlin']), 'onsite');
 });
 
+test('detects localized workplace labels', () => {
+  assert.equal(detectWorkplaceType(['Berlin, Deutschland (Vor Ort)']), 'onsite');
+  assert.equal(detectWorkplaceType(['Berlin, Deutschland (Homeoffice)']), 'remote');
+  assert.equal(detectWorkplaceType(['Berlin, Deutschland (Hybrid)']), 'hybrid');
+
+  assert.equal(detectWorkplaceType(['Paris, France (Sur site)']), 'onsite');
+  assert.equal(detectWorkplaceType(['Paris, France (Télétravail)']), 'remote');
+  assert.equal(detectWorkplaceType(['Paris, France (Hybride)']), 'hybrid');
+
+  assert.equal(detectWorkplaceType(['Madrid (Presencial)']), 'onsite');
+  assert.equal(detectWorkplaceType(['Madrid (Híbrido)']), 'hybrid');
+  assert.equal(detectWorkplaceType(['Madrid (En remoto)']), 'remote');
+
+  assert.equal(detectWorkplaceType(['Roma (In sede)']), 'onsite');
+  assert.equal(detectWorkplaceType(['Roma (Ibrido)']), 'hybrid');
+  assert.equal(detectWorkplaceType(['Roma (Da remoto)']), 'remote');
+
+  assert.equal(detectWorkplaceType(['Lisboa (Presencial)']), 'onsite');
+  assert.equal(detectWorkplaceType(['Lisboa (Híbrido)']), 'hybrid');
+  assert.equal(detectWorkplaceType(['Lisboa (Teletrabalho)']), 'remote');
+
+  assert.equal(detectWorkplaceType(['Amsterdam (Op locatie)']), 'onsite');
+  assert.equal(detectWorkplaceType(['Amsterdam (Hybride)']), 'hybrid');
+  assert.equal(detectWorkplaceType(['Amsterdam (Op afstand)']), 'remote');
+
+  assert.equal(detectWorkplaceType(['Warszawa (Stacjonarna)']), 'onsite');
+  assert.equal(detectWorkplaceType(['Warszawa (Hybrydowa)']), 'hybrid');
+  assert.equal(detectWorkplaceType(['Warszawa (Praca zdalna)']), 'remote');
+});
+
+test('matches localized labels without accents and as standalone lines', () => {
+  assert.equal(detectWorkplaceType(['Munich (Prasenz)']), 'onsite');
+  assert.equal(detectWorkplaceType(['Paris (Teletravail)']), 'remote');
+  assert.equal(detectWorkplaceType(['Paris (A distance)']), 'remote');
+  assert.equal(detectWorkplaceType(['Madrid (Hibrido)']), 'hybrid');
+  assert.equal(detectWorkplaceType(['Sur site']), 'onsite');
+  assert.equal(detectWorkplaceType(['Homeoffice']), 'remote');
+  assert.equal(detectWorkplaceType(['Im Büro']), 'onsite');
+  assert.equal(detectWorkplaceType(['Hybrydowo']), 'hybrid');
+  assert.equal(detectWorkplaceType(['Télétravail - Paris']), 'remote');
+});
+
+test('supports custom workplace labels and lets them override built-ins', () => {
+  const custom = {
+    remote: ['Au bureau', 'Télétravail spécial'],
+    hybrid: ['Mixte'],
+    onsite: ['Chez nous', 'Sur place'],
+  };
+
+  assert.equal(detectWorkplaceType(['Paris (Au bureau)'], custom), 'remote');
+  assert.equal(detectWorkplaceType(['Paris (Teletravail special)'], custom), 'remote');
+  assert.equal(detectWorkplaceType(['Paris (Mixte)'], custom), 'hybrid');
+  assert.equal(detectWorkplaceType(['Paris (Chez nous)'], custom), 'onsite');
+  assert.equal(detectWorkplaceType(['Chez nous'], custom), 'onsite');
+  assert.equal(detectWorkplaceType(['Paris (Remote)'], custom), 'remote');
+  assert.equal(
+    detectWorkplaceType(['Paris (Remote)'], { ...custom, onsite: ['Remote'] }),
+    'onsite'
+  );
+});
+
 test('does not match workplace words inside job titles', () => {
   assert.equal(detectWorkplaceType(['Senior Remote Sensing Engineer']), null);
   assert.equal(detectWorkplaceType(['Hybrid Cloud Architect']), null);
+  assert.equal(detectWorkplaceType(['Consultant Télétravail']), null);
+  assert.equal(detectWorkplaceType(['Presencial Sales Manager']), null);
   assert.equal(detectWorkplaceType(['Berlin, Germany']), null);
 });
 
@@ -75,5 +138,10 @@ test('default rules hide on-site, hybrid and unknown', () => {
   assert.equal(DEFAULTS.paused, false);
   assert.equal(DEFAULTS.debug, false);
   assert.equal(DEFAULTS.defaultEnabled, true);
+  assert.deepEqual(DEFAULTS.customLabels, {
+    remote: [],
+    hybrid: [],
+    onsite: [],
+  });
   assert.equal(Object.isFrozen(DEFAULTS), true);
 });

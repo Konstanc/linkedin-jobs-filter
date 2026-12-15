@@ -59,6 +59,11 @@ test('settings defaults are the filters DEFAULTS, not a copy', () => {
   assert.equal(settings.get().paused, false);
   assert.equal(settings.get().debug, false);
   assert.equal(settings.get().defaultEnabled, true);
+  assert.deepEqual(settings.get().customLabels, {
+    remote: [],
+    hybrid: [],
+    onsite: [],
+  });
 });
 
 test('load fills keys missing from storage with defaults', async () => {
@@ -70,6 +75,29 @@ test('load fills keys missing from storage with defaults', async () => {
   assert.equal(loaded.paused, false);
   assert.equal(loaded.debug, false);
   assert.equal(loaded.defaultEnabled, true);
+  assert.deepEqual(loaded.customLabels, {
+    remote: [],
+    hybrid: [],
+    onsite: [],
+  });
+});
+
+test('load sanitizes custom labels', async () => {
+  const settings = loadSettings({
+    customLabels: {
+      remote: [' Homeoffice ', '', 'Homeoffice', 42],
+      hybrid: 'not-an-array',
+      onsite: ['Vor Ort'],
+    },
+  });
+
+  const loaded = await settings.load();
+
+  assert.deepEqual(loaded.customLabels, {
+    remote: ['Homeoffice'],
+    hybrid: [],
+    onsite: ['Vor Ort'],
+  });
 });
 
 test('load reads defaultEnabled from storage', async () => {
@@ -88,10 +116,20 @@ test('save validates hide types and persists flags', async () => {
     paused: true,
     debug: true,
     defaultEnabled: false,
+    customLabels: {
+      remote: ['Au bureau'],
+      hybrid: ['Mixte', 'mixte'],
+      onsite: ['Sur place'],
+    },
   });
 
   assert.deepEqual(next.hide, ['remote', 'hybrid']);
   assert.equal(next.paused, true);
   assert.equal(next.debug, true);
   assert.equal(next.defaultEnabled, false);
+  assert.deepEqual(next.customLabels, {
+    remote: ['Au bureau'],
+    hybrid: ['Mixte'],
+    onsite: ['Sur place'],
+  });
 });
