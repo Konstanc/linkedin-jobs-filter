@@ -220,8 +220,8 @@ function buildDocument() {
   return { body, documentElement, cards, items, dividers, locations };
 }
 
-function makeStorage(beforeGet) {
-  let stored = {};
+function makeStorage(initial, beforeGet) {
+  let stored = { ...initial };
   const listeners = [];
 
   return {
@@ -283,8 +283,8 @@ function createHarness(options = {}) {
       })
     : null;
 
-  const sessionData = new Map();
-  if (options.disabled) sessionData.set('ljf:tab-disabled', '1');
+  const sessionData = new Map(Object.entries(options.sessionData || {}));
+  if (options.disabled) sessionData.set('ljf:tab-disabled', 'disabled');
   const sessionStorage = {
     getItem: (key) => (sessionData.has(key) ? sessionData.get(key) : null),
     setItem: (key, value) => sessionData.set(key, String(value)),
@@ -303,7 +303,7 @@ function createHarness(options = {}) {
     addEventListener() {},
   };
 
-  const storage = makeStorage(async () => {
+  const storage = makeStorage(options.settings || {}, async () => {
     if (!settingsGate) return;
     notifySettingsRequest();
     await settingsGate;
@@ -501,7 +501,7 @@ test('toggles off and on for the tab and keeps it off across SPA navigation', as
   assert.equal(state.disabled, true);
   assert.equal(state.hidden, 0);
   assert.deepEqual(tab.hiddenFlags(), [false, false, false, false]);
-  assert.equal(tab.sessionStorage.getItem('ljf:tab-disabled'), '1');
+  assert.equal(tab.sessionStorage.getItem('ljf:tab-disabled'), 'disabled');
   assert.equal(tab.badgeMessages.at(-1).disabled, true);
   assert.equal(tab.badgeMessages.at(-1).hidden, 0);
 
@@ -523,7 +523,7 @@ test('toggles off and on for the tab and keeps it off across SPA navigation', as
   assert.equal(state.disabled, false);
   assert.equal(state.hidden, 2);
   assert.deepEqual(tab.hiddenFlags(), [true, false, true, false]);
-  assert.equal(tab.sessionStorage.getItem('ljf:tab-disabled'), null);
+  assert.equal(tab.sessionStorage.getItem('ljf:tab-disabled'), 'enabled');
   assert.equal(tab.badgeMessages.at(-1).disabled, false);
   assert.equal(tab.badgeMessages.at(-1).hidden, 2);
 
@@ -569,6 +569,71 @@ test('allows the switch on non-jobs LinkedIn pages without filtering', async () 
   assert.equal(tab.badgeMessages.at(-1).disabled, false);
 
   tab.close();
+});
+
+test('starts disabled when the default is off and enables the tab on request', async () => {
+  const tab = createHarness({ settings: { defaultEnabled: false } });
+  await wait(50);
+
+  assert.deepEqual(tab.hiddenFlags(), [false, false, false, false]);
+  assert.equal(tab.badgeMessages.at(-1).disabled, true);
+
+  let state = await tab.popupGet();
+  assert.equal(state.disabled, true);
+  assert.equal(state.hidden, 0);
+
+  state = await tab.setDisabled(false);
+  assert.equal(state.disabled, false);
+  assert.equal(state.hidden, 2);
+  assert.equal(tab.sessionStorage.getItem('ljf:tab-disabled'), 'enabled');
+  assert.deepEqual(tab.hiddenFlags(), [true, false, true, false]);
+  assert.equal(tab.badgeMessages.at(-1).disabled, false);
+
+  tab.close();
+});
+
+test('changing the default applies to newly loaded tabs, not open tabs', async () => {
+  const openTab = createHarness();
+  await wait(50);
+  assert.deepEqual(openTab.hiddenFlags(), [true, false, true, false]);
+
+  await openTab.storage.local.set({ defaultEnabled: false });
+  await wait(10);
+
+  assert.deepEqual(openTab.hiddenFlags(), [true, false, true, false]);
+  let state = await openTab.popupGet();
+  assert.equal(state.disabled, false);
+  openTab.close();
+
+  const newTab = createHarness({ settings: { defaultEnabled: false } });
+  await wait(50);
+  assert.deepEqual(newTab.hiddenFlags(), [false, false, false, false]);
+  state = await newTab.popupGet();
+  assert.equal(state.disabled, true);
+  newTab.close();
+});
+
+test('a manual popup choice overrides the default after reload', async () => {
+  const first = createHarness({ settings: { defaultEnabled: false } });
+  await wait(50);
+  await first.setDisabled(false);
+
+  const saved = first.sessionStorage.getItem('ljf:tab-disabled');
+  assert.equal(saved, 'enabled');
+  first.close();
+
+  const reloaded = createHarness({
+    settings: { defaultEnabled: false },
+    sessionData: { 'ljf:tab-disabled': saved },
+  });
+  await wait(50);
+
+  assert.deepEqual(reloaded.hiddenFlags(), [true, false, true, false]);
+  const state = await reloaded.popupGet();
+  assert.equal(state.disabled, false);
+  assert.equal(state.hidden, 2);
+
+  reloaded.close();
 });
 
 test('re-evaluates a card when its text changes asynchronously', async () => {

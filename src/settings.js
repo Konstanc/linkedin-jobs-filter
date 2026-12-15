@@ -8,7 +8,7 @@
   const { DEFAULTS, REMOTE, HYBRID, ONSITE, UNKNOWN } = root.LJF;
 
   const VALID_TYPES = new Set([REMOTE, HYBRID, ONSITE, UNKNOWN]);
-  const STORAGE_KEYS = ['hide', 'paused', 'debug'];
+  const STORAGE_KEYS = ['hide', 'paused', 'debug', 'defaultEnabled'];
   const listeners = new Set();
 
   function defaults() {
@@ -16,6 +16,7 @@
       hide: [...DEFAULTS.hide],
       paused: DEFAULTS.paused,
       debug: DEFAULTS.debug,
+      defaultEnabled: DEFAULTS.defaultEnabled,
     };
   }
 
@@ -31,6 +32,10 @@
       hide,
       paused: source.paused === true,
       debug: source.debug === true,
+      defaultEnabled:
+        typeof source.defaultEnabled === 'boolean'
+          ? source.defaultEnabled
+          : DEFAULTS.defaultEnabled,
     };
   }
 
@@ -48,6 +53,7 @@
       hide: next.hide,
       paused: next.paused,
       debug: next.debug,
+      defaultEnabled: next.defaultEnabled,
     });
 
     return next;
@@ -74,6 +80,10 @@
     }
     if (changes.debug) {
       next.debug = changes.debug.newValue;
+      changed = true;
+    }
+    if (changes.defaultEnabled) {
+      next.defaultEnabled = changes.defaultEnabled.newValue;
       changed = true;
     }
     if (!changed) return;

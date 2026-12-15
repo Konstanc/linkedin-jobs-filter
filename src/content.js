@@ -37,25 +37,37 @@
   let timer = 0;
   let active = false;
   let observer = null;
-  let tabDisabled = readTabDisabled();
+  let tabDisabled = false;
   let lastHiddenCount = 0;
   let lastMarkedCount = 0;
 
-  function readTabDisabled() {
+  function readSessionValue(key) {
     try {
-      return sessionStorage.getItem(TAB_DISABLED_KEY) === '1';
+      return sessionStorage.getItem(key);
     } catch (error) {
-      return false;
+      return null;
     }
   }
 
-  function writeTabDisabled(disabled) {
+  function writeSessionValue(key, value) {
     try {
-      if (disabled) sessionStorage.setItem(TAB_DISABLED_KEY, '1');
-      else sessionStorage.removeItem(TAB_DISABLED_KEY);
+      sessionStorage.setItem(key, value);
     } catch (error) {
       // Storage can be unavailable in sandboxed or restricted contexts.
     }
+  }
+
+  // Returns the popup's explicit per-tab choice as a boolean, or null when
+  // the tab has no manual choice yet and follows defaultEnabled.
+  function readTabDisabledOverride() {
+    const choice = readSessionValue(TAB_DISABLED_KEY);
+    if (choice === 'disabled') return true;
+    if (choice === 'enabled') return false;
+    return null;
+  }
+
+  function writeTabDisabledOverride(disabled) {
+    writeSessionValue(TAB_DISABLED_KEY, disabled ? 'disabled' : 'enabled');
   }
 
   // The content script matches all of linkedin.com so it is already present
@@ -241,11 +253,14 @@
 
   function setTabDisabled(disabled) {
     const nextDisabled = Boolean(disabled);
-    if (nextDisabled === tabDisabled) return;
+    const changed = nextDisabled !== tabDisabled;
 
+    // Any manual popup choice becomes an explicit per-tab override, so later
+    // changes to the defaultEnabled setting no longer affect this tab.
     tabDisabled = nextDisabled;
-    writeTabDisabled(nextDisabled);
-    syncActive();
+    writeTabDisabledOverride(nextDisabled);
+
+    if (changed) syncActive();
   }
 
   function onRuntimeMessage(message) {
@@ -300,6 +315,9 @@
     } catch (error) {
       console.warn('[ljf] could not load settings, using defaults', error);
     }
+
+    const override = readTabDisabledOverride();
+    tabDisabled = override ?? !rules.defaultEnabled;
 
     LJF.settings.onChange((next) => {
       rules = next;

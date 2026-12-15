@@ -74,5 +74,6 @@ test('default rules hide on-site, hybrid and unknown', () => {
   assert.deepEqual([...DEFAULTS.hide], ['onsite', 'hybrid', 'unknown']);
   assert.equal(DEFAULTS.paused, false);
   assert.equal(DEFAULTS.debug, false);
+  assert.equal(DEFAULTS.defaultEnabled, true);
   assert.equal(Object.isFrozen(DEFAULTS), true);
 });

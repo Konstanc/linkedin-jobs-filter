@@ -28,6 +28,7 @@
     hide: Object.freeze([ONSITE, HYBRID, UNKNOWN]),
     paused: false,
     debug: false,
+    defaultEnabled: true,
   });
 
   const PAREN_SUFFIX = /\(([^)]*)\)\s*$/;

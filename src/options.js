@@ -11,6 +11,7 @@
     document.querySelectorAll('input[name="hide"]')
   );
   const pausedInput = document.getElementById('paused');
+  const defaultEnabledInput = document.getElementById('default-enabled');
   const debugInput = document.getElementById('debug');
   const resetButton = document.getElementById('reset');
   const status = document.getElementById('status');
@@ -23,6 +24,7 @@
       input.checked = rules.hide.includes(input.value);
     }
     pausedInput.checked = rules.paused;
+    defaultEnabledInput.checked = rules.defaultEnabled;
     debugInput.checked = rules.debug;
   }
 
@@ -59,6 +61,8 @@
       update({ hide: selectedHideTypes() });
     } else if (target === pausedInput) {
       update({ paused: pausedInput.checked });
+    } else if (target === defaultEnabledInput) {
+      update({ defaultEnabled: defaultEnabledInput.checked });
     } else if (target === debugInput) {
       update({ debug: debugInput.checked });
     }
@@ -69,6 +73,7 @@
       hide: [...settings.DEFAULTS.hide],
       paused: settings.DEFAULTS.paused,
       debug: settings.DEFAULTS.debug,
+      defaultEnabled: settings.DEFAULTS.defaultEnabled,
     });
   });
 

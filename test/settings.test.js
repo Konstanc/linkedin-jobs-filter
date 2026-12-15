@@ -58,6 +58,7 @@ test('settings defaults are the filters DEFAULTS, not a copy', () => {
   assert.deepEqual(settings.get().hide, ['onsite', 'hybrid', 'unknown']);
   assert.equal(settings.get().paused, false);
   assert.equal(settings.get().debug, false);
+  assert.equal(settings.get().defaultEnabled, true);
 });
 
 test('load fills keys missing from storage with defaults', async () => {
@@ -68,6 +69,15 @@ test('load fills keys missing from storage with defaults', async () => {
   assert.deepEqual(loaded.hide, ['remote']);
   assert.equal(loaded.paused, false);
   assert.equal(loaded.debug, false);
+  assert.equal(loaded.defaultEnabled, true);
+});
+
+test('load reads defaultEnabled from storage', async () => {
+  const settings = loadSettings({ defaultEnabled: false });
+
+  const loaded = await settings.load();
+
+  assert.equal(loaded.defaultEnabled, false);
 });
 
 test('save validates hide types and persists flags', async () => {
@@ -77,9 +87,11 @@ test('save validates hide types and persists flags', async () => {
     hide: ['remote', 'not-a-type', 'hybrid'],
     paused: true,
     debug: true,
+    defaultEnabled: false,
   });
 
   assert.deepEqual(next.hide, ['remote', 'hybrid']);
   assert.equal(next.paused, true);
   assert.equal(next.debug, true);
+  assert.equal(next.defaultEnabled, false);
 });

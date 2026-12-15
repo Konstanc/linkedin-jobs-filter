@@ -4,11 +4,14 @@ A Firefox extension that hides LinkedIn job cards by workplace type. By default
 it shows only jobs explicitly labelled 'Remote': on-site, hybrid, and unlabelled
 cards are hidden. Works on LinkedIn as of Dec 2026, may break any time :)
 
+Works only for English interface for now.
+
 ## Features
 
 - Filters cards on `https://www.linkedin.com/jobs/*` by the workplace type in the location line: `(Remote)`, `(Hybrid)`, `(On-site)` or unset. You can choose which to hide and which to show in the options.
 - Job cards can be highlighted instead of being filtered out.
 - Can be turned on and off for each tab.
+- Can be turned on and off fore each new tab by default.
 
 
 ## How it works
@@ -22,8 +25,8 @@ cards are hidden. Works on LinkedIn as of Dec 2026, may break any time :)
   Cards are never removed from the DOM.
 - A `MutationObserver` re-applies the filter as LinkedIn re-renders the list. Decisions are cached by job ID and the card's current text, because the results list is virtualized and card content may be filled in asynchronously; if the text changes, the card is re-evaluated.
 - When the URL changes (SPA navigation), the cache is cleared and the new results are filtered.
-- Defaults (`DEFAULTS`) are defined once in `src/filters.js`. `src/settings.js` validates and persists them in `browser.storage.local` (`hide`, `paused`, `debug`). Open tabs subscribe to `storage.onChanged`, so options apply immediately without reloading LinkedIn.
-- The popup reads and updates the active tab's state by messaging its content script. The content script keeps the per-tab on/off flag in `sessionStorage`, so it survives reloads and navigation in that tab and is cleared when the tab closes. If the content script is not connected yet (for example after reloading the extension), the popup asks you to reload the page.
+- Defaults (`DEFAULTS`) are defined once in `src/filters.js`. `src/settings.js` validates and persists them in `browser.storage.local` (`hide`, `paused`, `debug`, `defaultEnabled`). Open tabs subscribe to `storage.onChanged`, so options apply immediately without reloading LinkedIn.
+- The popup reads and updates the active tab's state by messaging its content script. The content script keeps an explicit per-tab on/off override in `sessionStorage` (set by the popup), so manual choices survive reloads and navigation in that tab and are cleared when the tab closes. Tabs without an override follow the `defaultEnabled` option (enabled by default); changing that option applies when a tab is next loaded or reloaded, not to already-open tabs. If the content script is not connected yet (for example after reloading the extension), the popup asks you to reload the page.
 
 
 ## Tests
